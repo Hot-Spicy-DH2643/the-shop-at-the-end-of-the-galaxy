@@ -81,7 +81,9 @@ try {
   });
   await User.create({ uid: 'smoke-user', name: 'Before', coins: 1e9 });
 
-  server = spawn(process.execPath, ['src/index.js'], {
+  // Vercel's runtime cannot require() ES modules, unlike plain Node
+  const nodeArgs = ['--no-experimental-require-module', 'src/index.js'];
+  server = spawn(process.execPath, nodeArgs, {
     cwd: new URL('..', import.meta.url),
     env: {
       ...process.env,
