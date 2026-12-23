@@ -15,7 +15,7 @@ Full-stack marketplace where you can window-shop near-earth objects, powered by 
 
 ## Tech Stack
 
-- **Frontend**: Next.js 15 (App Router), Tailwind CSS 4, Zustand, Apollo Client.
+- **Frontend**: Next.js 16 (App Router), Tailwind CSS 4, Zustand, Apollo Client.
 - **Backend**: Node.js, Express, Apollo Server, Mongoose, WebSocket (ws), Firebase (for authentication).
 - **Database**: MongoDB 7.
 - **Infrastructure**: Docker Compose (development & production).
@@ -35,7 +35,7 @@ Copy env files and run `docker compose up --build` from the repo root.
 
 ### Prerequisites
 
-- Node.js 20+ and npm 10 (check with `node -v && npm -v`).
+- Node.js 24+ and npm 11 (check with `node -v && npm -v`).
 - Docker Desktop (or Engine) with Docker Compose, if you want the containerized workflow.
 - MongoDB 7+ if you prefer running the database locally instead of Docker.
 - Optional integrations:
@@ -111,7 +111,14 @@ Pass `-d` to run the stack detached.
 
 - `npm run format` / `npm run format:check` – Format source files (both backend and frontend).
 - `npm run lint` (frontend) – Run ESLint against the Next.js app.
+- `npm run test:smoke` (backend) – Boot the server against a throwaway database and check the main features. Needs MongoDB, but no credentials.
 - `npm run test:cache` (backend) – Validate the cached asteroid data script.
+
+## Dependency Updates
+
+Dependabot (`.github/dependabot.yml`) opens update PRs weekly, and right away for known vulnerabilities. CI (`.github/workflows/ci.yml`) tests every PR and merges Dependabot's minor and patch updates automatically; major updates need a manual review. Merging to `main` does not deploy: production is only updated by pushing to `release`.
+
+The frontend has two lockfiles: `pnpm-lock.yaml` is used in production and `package-lock.json` in development. Update both when changing dependencies.
 
 ## Troubleshooting
 

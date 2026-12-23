@@ -27,7 +27,7 @@ services:
       - /app/node_modules
     depends_on:
       - mongo
-    command: sh -c "npm install && npm start"
+    command: sh -c "npm ci --omit=dev && npm start"
     restart: unless-stopped
     healthcheck:
       test:
@@ -62,7 +62,7 @@ services:
       - ./frontend:/app
       - /app/node_modules
       - /app/.next
-    command: sh -c "pnpm install && pnpm run build && pnpm start"
+    command: sh -c "pnpm install --frozen-lockfile && pnpm run build && pnpm start"
     restart: unless-stopped
     healthcheck:
       test:

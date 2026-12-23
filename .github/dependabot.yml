@@ -1,0 +1,55 @@
+# Security updates are not delayed by the schedule or cooldown below, but
+# "Dependabot security updates" must be enabled in the repository settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /backend
+      - /frontend
+    schedule:
+      interval: weekly
+      day: monday
+    # Wait before adopting new releases, in case one is compromised or broken
+    cooldown:
+      default-days: 7
+    groups:
+      # These must move together, also across major versions
+      next:
+        patterns:
+          - next
+          - eslint-config-next
+          - react
+          - react-dom
+          - '@types/react'
+          - '@types/react-dom'
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # eslint-config-next does not support newer majors yet
+      - dependency-name: eslint
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # Should match the Node.js version in the Dockerfiles
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /frontend
+    schedule:
+      interval: monthly
+    groups:
+      docker:
+        patterns: ['*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

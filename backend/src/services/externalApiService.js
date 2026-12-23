@@ -323,7 +323,7 @@ export async function cacheAsteroidsData() {
           transformedData,
           {
             upsert: true,
-            new: true,
+            returnDocument: 'after',
           }
         );
 
@@ -630,7 +630,7 @@ export async function getAsteroidById(asteroidId) {
       asteroid = await Asteroid.findOneAndUpdate(
         { id: transformedData.id },
         transformedData,
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       ).lean();
     }
 

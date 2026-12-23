@@ -1,8 +1,9 @@
-import admin from 'firebase-admin';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { User } from '../models/User.js';
 
 // Initialize Firebase Admin
-if (!admin.apps.length) {
+if (!getApps().length) {
   // Debug: Log environment variables (remove in production)
   console.log('🔧 Firebase Environment Variables:');
   console.log('PROJECT_ID:', process.env.FIREBASE_PROJECT_ID);
@@ -37,8 +38,8 @@ if (!admin.apps.length) {
     client_x509_cert_url: `https://www.googleapis.com/robot/v1/metadata/x509/${process.env.FIREBASE_CLIENT_EMAIL}`,
   };
 
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount),
+  initializeApp({
+    credential: cert(serviceAccount),
     projectId: process.env.FIREBASE_PROJECT_ID,
   });
 
@@ -53,7 +54,7 @@ export const verifyFirebaseToken = async req => {
   }
 
   try {
-    const decodedToken = await admin.auth().verifyIdToken(token);
+    const decodedToken = await getAuth().verifyIdToken(token);
     return { user: decodedToken, error: null };
   } catch (error) {
     console.error('Token verification failed:', error);
@@ -93,7 +94,7 @@ export const loginHandler = async (req, res) => {
 
     if (!resolvedDisplayName) {
       try {
-        const userRecord = await admin.auth().getUser(user.uid);
+        const userRecord = await getAuth().getUser(user.uid);
         resolvedDisplayName = userRecord.displayName?.trim() || '';
       } catch (lookupError) {
         console.error(

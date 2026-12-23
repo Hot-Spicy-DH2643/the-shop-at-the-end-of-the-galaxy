@@ -69,7 +69,7 @@ export async function updateUserName(userId, newName) {
     const user = await User.findOneAndUpdate(
       { uid: userId },
       { name: newName },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!user) {

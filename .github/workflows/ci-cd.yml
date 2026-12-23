@@ -32,7 +32,7 @@ jobs:
           docker run --rm -v "$PWD":/workspace alpine sh -c "rm -rf /workspace/backend/node_modules /workspace/frontend/node_modules /workspace/frontend/.next /workspace/frontend/.pnpm-store" 2>/dev/null || true
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up environment files
         run: |
@@ -63,7 +63,10 @@ jobs:
       - name: Deploy Application
         run: |
           echo "Building and starting application..."
-          docker compose up -d --build
+          # Pull newer base images too, so they get security fixes
+          docker compose pull mongo
+          docker compose build --pull
+          docker compose up -d
 
       - name: Wait for services to be ready
         run: |
