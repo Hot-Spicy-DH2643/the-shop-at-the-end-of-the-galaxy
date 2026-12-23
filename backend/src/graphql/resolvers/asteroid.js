@@ -4,6 +4,7 @@ import {
   cacheAsteroidsData,
 } from '../../services/externalApiService.js';
 import { CacheMetadata } from '../../models/CacheMetadata.js';
+import { requireAdmin } from '../../utils/permissions.js';
 
 export const asteroidResolvers = {
   Query: {
@@ -58,14 +59,11 @@ export const asteroidResolvers = {
 
   Mutation: {
     // TODO: Might delete
-    // Manually trigger cache refresh
+    // Manually trigger cache refresh (admin only)
     refreshAsteroidCache: async (parent, args, context) => {
-      try {
-        // Optional: Add authentication check here
-        // if (!context.user || !context.user.isAdmin) {
-        //   throw new Error('Unauthorized: Admin access required');
-        // }
+      requireAdmin(context.user);
 
+      try {
         console.log('🔄 Manual cache refresh triggered');
         await cacheAsteroidsData();
 

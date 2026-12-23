@@ -16,11 +16,10 @@ import mongoose from 'mongoose';
 import WebSocket from 'ws';
 import { Asteroid } from '../src/models/Asteroid.js';
 import { User } from '../src/models/User.js';
-import {
-  addToCart,
-  checkoutCart,
-  updateUserName,
-} from '../src/services/userService.js';
+import { asteroidResolvers } from '../src/graphql/resolvers/asteroid.js';
+import { mutationResolvers } from '../src/graphql/resolvers/mutation.js';
+import { requireAdmin } from '../src/utils/permissions.js';
+import { addToCart, checkoutCart } from '../src/services/userService.js';
 
 const port = process.env.SMOKE_PORT || '3901';
 const base = `http://localhost:${port}`;
@@ -141,6 +140,39 @@ try {
     assert.match(res.errors[0].message, /Authentication required/);
   });
 
+  await check(
+    'Renaming users and refreshing the cache are restricted',
+    async () => {
+      for (const mutation of [
+        'mutation { updateUserName(uid: "smoke-user", name: "Hacked") { name } }',
+        'mutation { refreshAsteroidCache { status } }',
+      ]) {
+        const res = await graphql(mutation);
+        assert.match(res.errors[0].message, /Authentication required/);
+      }
+
+      const other = { user: { uid: 'someone-else' } };
+      await assert.rejects(
+        mutationResolvers.Mutation.updateUserName(
+          null,
+          { uid: 'smoke-user', name: 'Hacked' },
+          other
+        ),
+        /another user/
+      );
+      delete process.env.ADMIN_UIDS;
+      await assert.rejects(
+        asteroidResolvers.Mutation.refreshAsteroidCache(null, {}, other),
+        /Admin access required/
+      );
+      process.env.ADMIN_UIDS = 'admin-1, admin-2';
+      requireAdmin({ uid: 'admin-2' });
+
+      const user = await User.findOne({ uid: 'smoke-user' });
+      assert.equal(user.name, 'Before');
+    }
+  );
+
   await check('Login rejects missing and invalid tokens', async () => {
     for (const headers of [{}, { authorization: 'Bearer not-a-token' }]) {
       const res = await fetch(`${base}/auth/login`, {
@@ -174,7 +206,11 @@ try {
   });
 
   await check('Rename, add to cart and checkout', async () => {
-    const renamed = await updateUserName('smoke-user', 'After');
+    const renamed = await mutationResolvers.Mutation.updateUserName(
+      null,
+      { uid: 'smoke-user', name: 'After' },
+      { user: { uid: 'smoke-user' } }
+    );
     assert.equal(renamed.name, 'After');
     await addToCart('smoke-user', 'smoke-1');
     await checkoutCart('smoke-user');

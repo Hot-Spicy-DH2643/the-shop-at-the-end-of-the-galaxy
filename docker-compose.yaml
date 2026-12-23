@@ -3,8 +3,6 @@
 services:
   mongo:
     image: mongo:7
-    ports:
-      - '27017:27017'
     volumes:
       - mongo-data:/data/db
     restart: unless-stopped
@@ -20,8 +18,9 @@ services:
       - FRONTEND_URL=https://galaxyend.com
     env_file:
       - ./backend/.env
+    # Localhost only: Caddy on the host is the public entry point
     ports:
-      - '3001:3001'
+      - '127.0.0.1:3001:3001'
     volumes:
       - ./backend:/app
       - /app/node_modules
@@ -54,7 +53,7 @@ services:
       - NEXT_PUBLIC_BACKEND_URL=https://galaxyend.com/api
       - NEXT_PUBLIC_WS_HOST=galaxyend.com
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     depends_on:
       backend:
         condition: service_healthy

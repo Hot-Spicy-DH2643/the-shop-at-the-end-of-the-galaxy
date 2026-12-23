@@ -1,12 +1,15 @@
 import { updateUserName } from '../../services/userService.js';
+import { requireSelf } from '../../utils/permissions.js';
 
 export const mutationResolvers = {
   Mutation: {
     // Add mutation resolvers here as needed
     placeholder: () => 'This is a placeholder mutation',
 
-    // Update user name
-    updateUserName: async (parent, { uid, name }) => {
+    // Update user name (own account only)
+    updateUserName: async (parent, { uid, name }, context) => {
+      requireSelf(context.user, uid);
+
       try {
         console.log('Updating user name:', { uid, name });
         return await updateUserName(uid, name);

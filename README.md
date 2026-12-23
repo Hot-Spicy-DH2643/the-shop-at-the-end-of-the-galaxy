@@ -83,7 +83,7 @@ This starts MongoDB, the backend (with Nodemon), and the frontend (Next.js dev s
 
 1. **Start MongoDB**
    - If you have MongoDB locally, ensure it is running (`mongod`).
-   - Otherwise, spin up only the MongoDB container: `docker compose up mongo -d`.
+   - Otherwise, spin up only the MongoDB container: `docker compose -f docker-compose.dev.yaml up mongo -d`.
 2. **Run the backend**
    ```bash
    cd backend
