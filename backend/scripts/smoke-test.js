@@ -12,13 +12,11 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
+import Keygrip from 'keygrip';
 import mongoose from 'mongoose';
-import WebSocket from 'ws';
 import { Asteroid } from '../src/models/Asteroid.js';
 import { User } from '../src/models/User.js';
-import { asteroidResolvers } from '../src/graphql/resolvers/asteroid.js';
 import { mutationResolvers } from '../src/graphql/resolvers/mutation.js';
-import { requireAdmin } from '../src/utils/permissions.js';
 import { addToCart, checkoutCart } from '../src/services/userService.js';
 
 const port = process.env.SMOKE_PORT || '3901';
@@ -65,7 +63,6 @@ let server;
 let serverLog = '';
 try {
   await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 10000 });
-  // Seeding also stops the server from filling an empty cache from NASA
   const range = { estimated_diameter_min: 1, estimated_diameter_max: 2 };
   await Asteroid.create({
     id: 'smoke-1',
@@ -93,6 +90,7 @@ try {
       MONGO_URI: mongoUri,
       FRONTEND_URL: 'http://localhost:3000',
       SESSION_SECRET: 'smoke-test',
+      CRON_SECRET: 'smoke-test-cron-secret',
       FIREBASE_PROJECT_ID: 'smoke-test',
       FIREBASE_PRIVATE_KEY_ID: 'smoke-test',
       FIREBASE_PRIVATE_KEY: privateKey,
@@ -140,38 +138,55 @@ try {
     assert.match(res.errors[0].message, /Authentication required/);
   });
 
+  await check('Users cannot rename others', async () => {
+    const res = await graphql(
+      'mutation { updateUserName(uid: "smoke-user", name: "Hacked") { name } }'
+    );
+    assert.match(res.errors[0].message, /Authentication required/);
+    await assert.rejects(
+      mutationResolvers.Mutation.updateUserName(
+        null,
+        { uid: 'smoke-user', name: 'Hacked' },
+        { user: { uid: 'someone-else' } }
+      ),
+      /another user/
+    );
+    const user = await User.findOne({ uid: 'smoke-user' });
+    assert.equal(user.name, 'Before');
+  });
+
   await check(
-    'Renaming users and refreshing the cache are restricted',
+    'Signed session cookie works, a forged one does not',
     async () => {
-      for (const mutation of [
-        'mutation { updateUserName(uid: "smoke-user", name: "Hacked") { name } }',
-        'mutation { refreshAsteroidCache { status } }',
-      ]) {
-        const res = await graphql(mutation);
-        assert.match(res.errors[0].message, /Authentication required/);
-      }
-
-      const other = { user: { uid: 'someone-else' } };
-      await assert.rejects(
-        mutationResolvers.Mutation.updateUserName(
-          null,
-          { uid: 'smoke-user', name: 'Hacked' },
-          other
-        ),
-        /another user/
-      );
-      delete process.env.ADMIN_UIDS;
-      await assert.rejects(
-        asteroidResolvers.Mutation.refreshAsteroidCache(null, {}, other),
-        /Admin access required/
-      );
-      process.env.ADMIN_UIDS = 'admin-1, admin-2';
-      requireAdmin({ uid: 'admin-2' });
-
-      const user = await User.findOne({ uid: 'smoke-user' });
-      assert.equal(user.name, 'Before');
+      const name = 'galaxy.shop.sid';
+      const value = Buffer.from(
+        JSON.stringify({ user: { uid: 'smoke-user', email: 'a@b.c' } })
+      ).toString('base64');
+      const greet = async sig => {
+        const res = await fetch(`${base}/graphql`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            cookie: `${name}=${value}; ${name}.sig=${sig}`,
+          },
+          body: JSON.stringify({ query: '{ protectedData }' }),
+        });
+        return (await res.json()).data?.protectedData;
+      };
+      const sig = new Keygrip(['smoke-test']).sign(`${name}=${value}`);
+      assert.match(await greet(sig), /Hello a@b\.c/);
+      assert.equal(await greet('forged'), undefined);
     }
   );
+
+  await check('Asteroid refresh requires the cron secret', async () => {
+    for (const authorization of ['', 'Bearer wrong']) {
+      const res = await fetch(`${base}/cron/refresh-asteroids`, {
+        headers: { authorization },
+      });
+      assert.equal(res.status, 401);
+    }
+  });
 
   await check('Login rejects missing and invalid tokens', async () => {
     for (const headers of [{}, { authorization: 'Bearer not-a-token' }]) {
@@ -186,23 +201,6 @@ try {
   await check('Logout', async () => {
     const res = await fetch(`${base}/auth/logout`, { method: 'POST' });
     assert.equal((await res.json()).success, true);
-  });
-
-  await check('WebSocket viewer count', async () => {
-    const ws = new WebSocket(`ws://localhost:${port}/ws/asteroid-viewers`);
-    const count = await new Promise((resolve, reject) => {
-      ws.on('error', reject);
-      ws.on('open', () =>
-        ws.send(JSON.stringify({ type: 'view', asteroidId: 'smoke-1' }))
-      );
-      ws.on('message', raw => {
-        const message = JSON.parse(raw);
-        if (message.type === 'viewer-count') resolve(message.count);
-      });
-      setTimeout(() => reject(new Error('WebSocket timed out')), 5000).unref();
-    });
-    ws.close();
-    assert.equal(count, 1);
   });
 
   await check('Rename, add to cart and checkout', async () => {

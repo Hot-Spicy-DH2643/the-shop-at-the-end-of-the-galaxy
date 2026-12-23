@@ -3,10 +3,9 @@ import AsteroidSVGMoving from './asteroidSVGMoving';
 import Image from 'next/image';
 import type { Asteroid } from '@/types';
 import { getFormattedAsteroidData } from '@/lib/asteroidUtils';
-import { Star, ShoppingBasket, CalendarPlus, Eye, Trash2 } from 'lucide-react';
+import { Star, ShoppingBasket, CalendarPlus, Trash2 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppViewModel';
 import { X, Orbit, Telescope } from 'lucide-react';
-import { useAsteroidViewers } from '@/hooks/useAsteroidViewers';
 import { useRouter } from 'next/navigation';
 
 interface modalProps {
@@ -23,17 +22,7 @@ export default function AsteroidModal({
   // Format asteroid data
   const formatted = getFormattedAsteroidData(asteroid);
 
-  // Viewer logic
-  const { viewerCount, isConnected, isLoading } = useAsteroidViewers(
-    asteroid.id
-  );
   const router = useRouter();
-
-  const viewerText = isLoading
-    ? 'Loading viewer count...'
-    : viewerCount === 1
-      ? '1 explorer eyeing this right now'
-      : `${viewerCount} explorers eyeing this right now`;
 
   // Handle add to calendar
   const handleAddToCalendar = () => {
@@ -245,24 +234,6 @@ export default function AsteroidModal({
                 <td className="px-4 py-3 text-pink-100">
                   {formatted.orbital.orbitClass} (
                   {formatted.orbital.orbitDescription})
-                </td>
-              </tr>
-              <tr className="border-b border-gray-800 last:border-b-0">
-                <td className="px-4 py-3 text-purple-200 font-semibold">
-                  Interest:
-                </td>
-                <td className="px-4 py-3 text-pink-100">
-                  <Eye className="inline-block mr-2 mb-1" size={16} />
-                  {isLoading ? (
-                    <span className="text-gray-400 italic">{viewerText}</span>
-                  ) : (
-                    viewerText
-                  )}
-                  {!isConnected && !isLoading && (
-                    <span className="text-xs text-gray-500 ml-2">
-                      (offline)
-                    </span>
-                  )}
                 </td>
               </tr>
               <tr className="border-b border-gray-800 last:border-b-0">

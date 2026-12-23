@@ -1,3 +1,4 @@
+export default /* GraphQL */ `
 type Book {
   title: String
   author: String
@@ -6,3 +7,4 @@ type Book {
 type Query {
   books: [Book]
 }
+`;

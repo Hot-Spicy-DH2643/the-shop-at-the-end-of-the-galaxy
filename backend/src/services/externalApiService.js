@@ -212,6 +212,7 @@ export async function fetchAsteroidDetails(asteroidId) {
       params: {
         api_key: NASA_API_KEY,
       },
+      timeout: 15000,
     });
 
     return response.data.orbital_data;
@@ -256,6 +257,8 @@ function transformAsteroidData(nasaAsteroid, orbitalData = null) {
 export async function cacheAsteroidsData() {
   try {
     console.log('🔄 Starting asteroid data caching process...');
+
+    const startedAt = new Date();
 
     // Update cache metadata to in_progress
     await CacheMetadata.findOneAndUpdate(
@@ -307,10 +310,18 @@ export async function cacheAsteroidsData() {
     let successCount = 0;
     let errorCount = 0;
 
-    for (const nasaAsteroid of allAsteroids) {
+    // Orbits barely change, so only fetch the ones we do not have yet
+    const known = await Asteroid.find(
+      { orbital_data: { $ne: null } },
+      { id: 1, orbital_data: 1 }
+    ).lean();
+    const knownOrbits = new Map(known.map(a => [a.id, a.orbital_data]));
+
+    const saveAsteroid = async nasaAsteroid => {
       try {
-        // Fetch detailed orbital data
-        const orbitalData = await fetchAsteroidDetails(nasaAsteroid.id);
+        const orbitalData =
+          knownOrbits.get(nasaAsteroid.id) ??
+          (await fetchAsteroidDetails(nasaAsteroid.id));
 
         const transformedData = transformAsteroidData(
           nasaAsteroid,
@@ -335,6 +346,26 @@ export async function cacheAsteroidsData() {
         );
         errorCount++;
       }
+    };
+
+    // Work in small batches to finish within the serverless time limit
+    const unique = [...new Map(allAsteroids.map(a => [a.id, a])).values()];
+    for (let i = 0; i < unique.length; i += 10) {
+      await Promise.all(unique.slice(i, i + 10).map(saveAsteroid));
+    }
+
+    // Drop asteroids that already passed, unless a user still references them,
+    // so the database stays small
+    if (successCount > 0) {
+      const used = await Promise.all([
+        User.distinct('owned_asteroid_ids'),
+        User.distinct('starred_asteroid_ids'),
+        User.distinct('cart_asteroid_ids'),
+      ]);
+      await Asteroid.deleteMany({
+        updatedAt: { $lt: startedAt },
+        id: { $nin: used.flat() },
+      });
     }
 
     // Update cache metadata
@@ -536,29 +567,22 @@ export async function getAsteroids(
   context = null
 ) {
   try {
-    // Check if we have cached data
-    let totalCount = await Asteroid.countDocuments();
-
-    if (totalCount === 0) {
-      console.log('⚠️  No cached data found. Fetching from NASA API...');
-      await cacheAsteroidsData();
-      // Recount after caching
-      totalCount = await Asteroid.countDocuments();
-    }
-
     // Build MongoDB query from filters
     const query = buildFilterQuery(filters);
-
-    // Get filtered count
-    const filteredCount = await Asteroid.countDocuments(query);
 
     // Fetch all matching documents (we need to sort/filter by distance in-memory)
     let asteroids = await Asteroid.find(query).lean();
 
     // Find in User to find the ownership of each asteroid
-    for (let asteroid of asteroids) {
-      const ownerUser = await User.findOne({ owned_asteroid_ids: asteroid.id });
-      asteroid.owner = ownerUser ? ownerUser : null;
+    const owners = await User.find(
+      { 'owned_asteroid_ids.0': { $exists: true } },
+      { uid: 1, name: 1, owned_asteroid_ids: 1 }
+    ).lean();
+    const ownerById = new Map(
+      owners.flatMap(user => user.owned_asteroid_ids.map(id => [id, user]))
+    );
+    for (const asteroid of asteroids) {
+      asteroid.owner = ownerById.get(asteroid.id) ?? null;
     }
 
     // Apply ownership filtering if specified

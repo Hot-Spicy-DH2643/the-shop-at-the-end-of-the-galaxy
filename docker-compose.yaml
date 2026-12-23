@@ -51,7 +51,6 @@ services:
       - CI=true
       - NEXT_PUBLIC_GRAPHQL_URI=https://galaxyend.com/graphql
       - NEXT_PUBLIC_BACKEND_URL=https://galaxyend.com/api
-      - NEXT_PUBLIC_WS_HOST=galaxyend.com
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:

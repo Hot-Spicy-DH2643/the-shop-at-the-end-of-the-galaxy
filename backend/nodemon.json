@@ -1,6 +1,6 @@
 {
   "watch": ["src"],
-  "ext": "js,json,graphql",
+  "ext": "js,json",
   "ignore": ["node_modules", "*.test.js"],
   "legacyWatch": true,
   "verbose": false,

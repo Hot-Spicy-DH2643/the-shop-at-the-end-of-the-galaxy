@@ -10,20 +10,19 @@ Full-stack marketplace where you can window-shop near-earth objects, powered by 
 
 - Browse asteroids and cosmic curiosities with live pricing and availability.
 - GraphQL API backed by MongoDB for caching and richer querying.
-- Realtime WebSocket channel that shows how many people are eyeing the same asteroid.
 - Authentication handled by Firebase for secure user sessions.
 
 ## Tech Stack
 
 - **Frontend**: Next.js 16 (App Router), Tailwind CSS 4, Zustand, Apollo Client.
-- **Backend**: Node.js, Express, Apollo Server, Mongoose, WebSocket (ws), Firebase (for authentication).
+- **Backend**: Node.js, Express, Apollo Server, Mongoose, Firebase (for authentication).
 - **Database**: MongoDB 7.
-- **Infrastructure**: Docker Compose (development & production).
+- **Infrastructure**: Vercel (production), Docker Compose (development & self-hosting).
 
 ## Repository Layout
 
 - `frontend/` – Next.js app with UI, routing, and client state.
-- `backend/` – Express + Apollo server, data loaders, cron jobs, and Firebase admin integration.
+- `backend/` – Express + Apollo server, data loaders, and Firebase admin integration.
 - `docker-compose.dev.yaml` – Dev-friendly stack (MongoDB + hot reloading services).
 - `docker-compose.yaml` – Production stack.
 
@@ -89,7 +88,7 @@ This starts MongoDB, the backend (with Nodemon), and the frontend (Next.js dev s
    cd backend
    npm run dev
    ```
-   The GraphQL API serves at `http://localhost:3001/graphql` and exposes a WebSocket at `ws://localhost:3001/ws/asteroid-viewers`.
+   The GraphQL API serves at `http://localhost:3001/graphql`.
 3. **Run the frontend**
    ```bash
    cd frontend
@@ -97,15 +96,29 @@ This starts MongoDB, the backend (with Nodemon), and the frontend (Next.js dev s
    ```
    Visit `http://localhost:3000` to browse the shop.
 
-Changes in either project hot-reload automatically. Cron jobs and scheduled cache warmers will run as soon as the backend starts.
+Changes in either project hot-reload automatically.
 
-## Production Deployment (Docker)
+## Production Deployment (Vercel)
+
+`vercel.json` deploys the frontend and backend together as one Vercel project, on the free Hobby plan. Every push to `main` goes live automatically.
+
+1. Import the repository in Vercel and keep the root directory at the repository root.
+2. Add a free MongoDB Atlas database from the Vercel Marketplace, which sets `MONGODB_URI`.
+3. Add the environment variables: `SESSION_SECRET`, `CRON_SECRET`, `NASA_API_KEY`, the `FIREBASE_*` values from `backend/.env.example` and the `NEXT_PUBLIC_FIREBASE_*` values. Leave `PORT`, `FRONTEND_URL`, `NEXT_PUBLIC_GRAPHQL_URI` and `NEXT_PUBLIC_BACKEND_URL` unset.
+4. Add the domain to the authorized domains in Firebase Authentication.
+5. Run the `/cron/refresh-asteroids` cron job once from the Vercel dashboard to load the asteroids. After that it runs daily.
+
+## Self-Hosting (Docker)
 
 ```bash
 docker compose -f docker-compose.yaml up --build
 ```
 
-Pass `-d` to run the stack detached.
+Pass `-d` to run the stack detached. Nothing refreshes the asteroids on its own here, so call this daily, or once after the first start:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3001/cron/refresh-asteroids
+```
 
 ## Useful Commands
 
@@ -116,7 +129,7 @@ Pass `-d` to run the stack detached.
 
 ## Dependency Updates
 
-Dependabot (`.github/dependabot.yml`) opens update PRs weekly, and right away for known vulnerabilities. CI (`.github/workflows/ci.yml`) tests every PR and merges Dependabot's minor and patch updates automatically; major updates need a manual review. Merging to `main` does not deploy: production is only updated by pushing to `release`.
+Dependabot (`.github/dependabot.yml`) opens update PRs weekly, and right away for known vulnerabilities. CI (`.github/workflows/ci.yml`) tests every PR and merges Dependabot's minor and patch updates automatically; major updates need a manual review. Vercel deploys `main`, so merged updates go live on their own.
 
 The frontend has two lockfiles: `pnpm-lock.yaml` is used in production and `package-lock.json` in development. Update both when changing dependencies.
 

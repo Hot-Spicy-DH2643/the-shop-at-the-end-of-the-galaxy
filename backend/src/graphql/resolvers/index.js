@@ -18,7 +18,6 @@ export const resolvers = {
   },
   Mutation: {
     ...mutationResolvers.Mutation,
-    ...asteroidResolvers.Mutation,
     ...dailyClaimResolvers.Mutation,
     ...userResolvers.Mutation,
   },

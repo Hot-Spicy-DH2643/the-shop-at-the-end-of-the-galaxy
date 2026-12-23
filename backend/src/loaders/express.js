@@ -1,6 +1,6 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
-import session from 'express-session';
+import session from 'cookie-session';
 import logger from 'morgan';
 import cors from 'cors';
 import { expressMiddleware } from '@as-integrations/express5';
@@ -9,6 +9,7 @@ import {
   loginHandler,
   logoutHandler,
 } from '../middlewares/auth.js';
+import { cacheAsteroidsData } from '../services/externalApiService.js';
 
 /**
  * Create and configure Express app
@@ -16,6 +17,10 @@ import {
  */
 export function createExpressApp() {
   const app = express();
+
+  if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
+    throw new Error('SESSION_SECRET must be set in production');
+  }
 
   // Trust proxy for secure cookies behind reverse proxy (Cloudflare)
   app.set('trust proxy', 1);
@@ -25,20 +30,16 @@ export function createExpressApp() {
   app.use(cookieParser());
   app.use(express.json());
 
-  // Session configuration
+  // The session lives entirely in a signed cookie, so it needs no storage and
+  // survives serverless instances coming and going
   app.use(
     session({
       name: 'galaxy.shop.sid', // Custom cookie name
-      secret:
-        process.env.SESSION_SECRET || 'your-secret-key-change-in-production',
-      resave: false,
-      saveUninitialized: false,
-      cookie: {
-        secure: process.env.NODE_ENV === 'production', // Use secure cookies in production
-        httpOnly: true,
-        maxAge: 24 * 60 * 60 * 1000, // 24 hours
-        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax', // Allow cross-site cookies in production
-      },
+      secret: process.env.SESSION_SECRET || 'development-only-secret',
+      secure: process.env.NODE_ENV === 'production',
+      httpOnly: true,
+      sameSite: 'lax',
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
     })
   );
 
@@ -56,6 +57,19 @@ export function createExpressApp() {
   // Authentication routes
   app.post('/auth/login', loginHandler);
   app.post('/auth/logout', logoutHandler);
+
+  // Daily asteroid refresh, called by Vercel Cron with CRON_SECRET (vercel.json)
+  app.get('/cron/refresh-asteroids', async (req, res) => {
+    const secret = process.env.CRON_SECRET;
+    if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    try {
+      res.json(await cacheAsteroidsData());
+    } catch {
+      res.status(500).json({ error: 'Failed to refresh asteroids' });
+    }
+  });
 
   return app;
 }
@@ -82,7 +96,6 @@ export async function setupGraphQL(app, apolloServer) {
       console.log('\n🔵 [BACKEND] GraphQL Request received:');
       console.log('  Method:', req.method);
       console.log('  Timestamp:', new Date().toISOString());
-      console.log('  Session ID:', req.session?.id);
       console.log('  User:', req.session?.user?.email || 'No user in session');
       if (req.body && req.body.query) {
         console.log(

@@ -1,3 +1,4 @@
+export default /* GraphQL */ `
 type DailyClaimStatus {
   isAvailable: Boolean!
   nextClaimTime: String
@@ -18,3 +19,4 @@ extend type Query {
 extend type Mutation {
   claimDailyReward: ClaimResult!
 }
+`;

@@ -1,7 +1,6 @@
 import {
   addToCart,
   removeFromCart,
-  getAllUsers,
   getUserById,
   toggleStarredAsteroid,
   followUser,
@@ -11,16 +10,6 @@ import {
 
 export const userResolvers = {
   Query: {
-    // Get all users
-    allUsers: async (parent, args) => {
-      try {
-        return await getAllUsers();
-      } catch (error) {
-        console.error('Error in users resolver:', error);
-        throw new Error('Failed to fetch all users');
-      }
-    },
-
     // Get a specific user by ID
     user: async (parent, { uid }) => {
       try {

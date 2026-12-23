@@ -10,7 +10,8 @@ import {
 import { auth, googleProvider } from '../lib/firebase';
 
 const BACKEND_URL =
-  process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001';
+  process.env.NEXT_PUBLIC_BACKEND_URL ||
+  (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3001');
 
 export async function createBackendSession(
   user: User,

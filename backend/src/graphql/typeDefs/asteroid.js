@@ -1,3 +1,4 @@
+export default /* GraphQL */ `
 type EstimatedDiameter {
   kilometers: DiameterRange!
   meters: DiameterRange!
@@ -129,8 +130,4 @@ extend type Query {
   # Get cache status
   cacheStatus: CacheStatus
 }
-
-extend type Mutation {
-  # Manually trigger cache refresh (admin only)
-  refreshAsteroidCache: CacheStatus!
-}
+`;

@@ -1,10 +1,8 @@
 import {
   getAsteroids,
   getAsteroidById,
-  cacheAsteroidsData,
 } from '../../services/externalApiService.js';
 import { CacheMetadata } from '../../models/CacheMetadata.js';
-import { requireAdmin } from '../../utils/permissions.js';
 
 export const asteroidResolvers = {
   Query: {
@@ -53,33 +51,6 @@ export const asteroidResolvers = {
       } catch (error) {
         console.error('Error in cacheStatus resolver:', error);
         throw new Error('Failed to fetch cache status');
-      }
-    },
-  },
-
-  Mutation: {
-    // TODO: Might delete
-    // Manually trigger cache refresh (admin only)
-    refreshAsteroidCache: async (parent, args, context) => {
-      requireAdmin(context.user);
-
-      try {
-        console.log('🔄 Manual cache refresh triggered');
-        await cacheAsteroidsData();
-
-        const metadata = await CacheMetadata.findOne({
-          key: 'asteroids_feed',
-        });
-
-        return {
-          lastUpdated: metadata.lastUpdated.toISOString(),
-          status: metadata.status,
-          recordCount: metadata.recordCount,
-          errorMessage: metadata.errorMessage,
-        };
-      } catch (error) {
-        console.error('Error in refreshAsteroidCache mutation:', error);
-        throw new Error('Failed to refresh asteroid cache');
       }
     },
   },

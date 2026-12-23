@@ -1,14 +1,17 @@
-import { loadFilesSync } from '@graphql-tools/load-files';
 import { mergeTypeDefs } from '@graphql-tools/merge';
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
-
-// Get the directory name of the current module
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-// Load all GraphQL files from the current directory
-const typesArray = loadFilesSync(join(__dirname, '*.graphql'));
+import asteroid from './asteroid.js';
+import dailyClaim from './dailyClaim.js';
+import example from './example.js';
+import mutation from './mutation.js';
+import query from './query.js';
+import user from './user.js';
 
 // Merge all type definitions
-export const typeDefs = mergeTypeDefs(typesArray);
+export const typeDefs = mergeTypeDefs([
+  asteroid,
+  dailyClaim,
+  example,
+  mutation,
+  query,
+  user,
+]);

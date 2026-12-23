@@ -146,18 +146,10 @@ export const loginHandler = async (req, res) => {
       email_verified: user.email_verified,
     };
 
-    // Save session explicitly
-    req.session.save(err => {
-      if (err) {
-        console.error('Session save error:', err);
-        return res.status(500).json({ error: 'Failed to create session' });
-      }
-
-      console.log('✅ Session created for user:', user.uid);
-      res.json({
-        success: true,
-        user: req.session.user,
-      });
+    console.log('✅ Session created for user:', user.uid);
+    res.json({
+      success: true,
+      user: req.session.user,
     });
   } catch (error) {
     console.error('Login error:', error);
@@ -169,14 +161,7 @@ export const loginHandler = async (req, res) => {
  * Logout endpoint handler - destroys session
  */
 export const logoutHandler = (req, res) => {
-  req.session.destroy(err => {
-    if (err) {
-      console.error('Session destroy error:', err);
-      return res.status(500).json({ error: 'Failed to logout' });
-    }
-
-    res.clearCookie('galaxy.shop.sid'); // Clear session cookie with custom name
-    console.log('✅ Session destroyed');
-    res.json({ success: true, message: 'Logged out successfully' });
-  });
+  req.session = null; // Clears the session cookie
+  console.log('✅ Session destroyed');
+  res.json({ success: true, message: 'Logged out successfully' });
 };

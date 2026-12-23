@@ -1,3 +1,4 @@
+export default /* GraphQL */ `
 type Friend {
   uid: String!
   name: String!
@@ -17,7 +18,6 @@ type User {
 
 extend type Query {
   user(uid: String!): User
-  allUsers: [User!]!
 }
 
 extend type Mutation {
@@ -34,3 +34,4 @@ type CheckoutResult {
   success: Boolean!
   message: String
 }
+`;

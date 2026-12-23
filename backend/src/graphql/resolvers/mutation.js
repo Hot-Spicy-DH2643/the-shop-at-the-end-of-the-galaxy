@@ -1,5 +1,4 @@
 import { updateUserName } from '../../services/userService.js';
-import { requireSelf } from '../../utils/permissions.js';
 
 export const mutationResolvers = {
   Mutation: {
@@ -8,7 +7,12 @@ export const mutationResolvers = {
 
     // Update user name (own account only)
     updateUserName: async (parent, { uid, name }, context) => {
-      requireSelf(context.user, uid);
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+      if (context.user.uid !== uid) {
+        throw new Error('Not allowed to modify another user');
+      }
 
       try {
         console.log('Updating user name:', { uid, name });

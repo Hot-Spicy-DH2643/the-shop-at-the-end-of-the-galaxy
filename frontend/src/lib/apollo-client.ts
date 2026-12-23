@@ -23,7 +23,12 @@ declare module '@apollo/client' {
 
 // Create HTTP link to your GraphQL endpoint with credentials
 const httpLink = new HttpLink({
-  uri: process.env.NEXT_PUBLIC_GRAPHQL_URI || 'http://localhost:3001/graphql',
+  // In production the backend is served from the same domain (vercel.json)
+  uri:
+    process.env.NEXT_PUBLIC_GRAPHQL_URI ||
+    (process.env.NODE_ENV === 'production'
+      ? '/graphql'
+      : 'http://localhost:3001/graphql'),
   credentials: 'include', // Include cookies in requests
 });
 
